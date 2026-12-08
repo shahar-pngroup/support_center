@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>PNG Hub</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:Arial,sans-serif;background:#f4f5f7;direction:rtl;height:100dvh;display:flex;flex-direction:column;}
+
+/* ── Top bar ── */
+#top-bar{background:#fff;border-bottom:1px solid #dde;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+#top-bar .agent-info{font-size:14px;font-weight:600;color:#1a1a2e;}
+#top-bar .agent-info span{color:#4a6cf7;}
+#top-bar .top-actions{display:flex;gap:6px;align-items:center;}
+#top-back-btn{font-size:12px;color:#888;text-decoration:none;border:1px solid #dde;border-radius:7px;padding:6px 12px;background:#fff;cursor:pointer;display:none;font-family:Arial,sans-serif;}
+#logout-link{font-size:12px;color:#888;border:1px solid #dde;border-radius:7px;padding:6px 12px;background:#fff;cursor:pointer;font-family:Arial,sans-serif;}
+
+/* ── Main two-pane layout ── */
+#main{flex:1;display:flex;flex-direction:row;overflow:hidden;min-height:0;}
+
+/* list pane = right side (first in DOM, RTL) */
+#list-pane{width:340px;flex-shrink:0;background:#fff;border-left:1px solid #dde;display:flex;flex-direction:column;overflow:hidden;}
+#action-bar{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid #eee;flex-shrink:0;}
+#action-bar button{flex:1;font-size:12px;color:#555;border:1px solid #dde;border-radius:7px;padding:9px 10px;background:#fff;cursor:pointer;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;}
+#action-bar button:active{background:#f7f8fb;}
+#new-call-btn{color:#4a6cf7;border-color:#c7d2fe;background:#eef2ff;}
+#refresh-btn.spinning .refresh-icon{display:inline-block;animation:spin 0.7s linear;}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+#lists-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.list-header{padding:12px 14px;font-size:13px;font-weight:700;color:#555;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1;display:flex;justify-content:space-between;align-items:center;}
+.list-header .count{font-size:11px;font-weight:600;background:#f0f1f4;color:#666;border-radius:10px;padding:1px 8px;}
+.tasks-header{background:#fff7ed;color:#c2410c;border-top:6px solid #f4f5f7;border-bottom:1px solid #fed7aa;}
+.tasks-header .count{background:#ffedd5;color:#c2410c;}
+
+.call-item{padding:12px 14px;border-bottom:1px solid #f0f1f4;cursor:pointer;border-right:4px solid transparent;}
+.call-item:active{background:#f7f8fb;}
+.call-item.active{background:#eef2ff;}
+.call-item.task-item{background:#fffaf5;}
+.call-item.task-item.active{background:#ffedd5;}
+.call-item .ci-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.call-item .ci-num{font-size:12px;font-weight:700;}
+.call-item .ci-status{font-size:10px;padding:2px 7px;border-radius:10px;background:#f0f1f4;color:#666;}
+.call-item .ci-title{font-size:13px;color:#333;line-height:1.4;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.call-item .ci-sub{font-size:12px;color:#777;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.call-item .ci-date{font-size:10px;color:#aaa;}
+
+/* chat pane = left side */
+#chat-pane{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+#call-header{background:#fff;border-bottom:1px solid #dde;padding:10px 14px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.06);max-height:55vh;overflow-y:auto;}
+#call-header.task-mode{background:#fffaf5;border-bottom-color:#fed7aa;}
+.call-badge{font-size:11px;color:#4a6cf7;font-weight:600;margin-bottom:2px;letter-spacing:.3px;}
+.call-title{font-size:15px;font-weight:600;color:#1a1a2e;margin-bottom:6px;line-height:1.3;}
+.call-meta{display:flex;gap:10px;flex-wrap:wrap;}
+.meta-item{font-size:11px;color:#888;}
+.meta-item b{color:#333;font-weight:500;}
+.header-att{margin-top:6px;}
+
+/* פרטי משימת פקח */
+.task-toggle{margin-top:8px;font-size:12px;color:#c2410c;background:#fff;border:1px solid #fed7aa;border-radius:7px;padding:5px 12px;cursor:pointer;font-family:Arial,sans-serif;}
+.task-details{margin-top:10px;}
+.task-details.collapsed{display:none;}
+.task-text{font-size:13px;color:#333;line-height:1.6;white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #fde4cc;border-radius:8px;padding:8px 10px;margin-bottom:10px;}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+.g-tile{background:#fff;border:1px solid #fde4cc;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;}
+.g-tile a.g-img{display:block;aspect-ratio:4/3;background:#fef3e8;}
+.g-tile img{width:100%;height:100%;object-fit:cover;display:block;}
+.g-file{display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:#c2410c;text-decoration:none;}
+.g-noimg{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:12px;color:#bbb;background:#fafafa;}
+.g-remark{font-size:12px;color:#444;padding:6px 8px;line-height:1.4;white-space:pre-wrap;word-break:break-word;}
+.g-num{font-size:10px;color:#c2410c;font-weight:700;}
+
+#chat-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+
+.msg-wrap{display:flex;flex-direction:column;max-width:88%;}
+.msg-bubble{background:#fff;border:1px solid #e8eaf0;border-radius:14px 14px 4px 14px;padding:8px 12px;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+.msg-head{display:flex;gap:8px;align-items:center;margin-bottom:4px;}
+.msg-name{font-size:12px;font-weight:600;color:#4a6cf7;}
+.task-mode-chat .msg-name{color:#c2410c;}
+.msg-date{font-size:11px;color:#bbb;}
+.msg-body{font-size:14px;color:#333;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+.att-btn{margin-top:8px;display:inline-flex;align-items:center;gap:5px;font-size:12px;background:#eef2ff;color:#4a6cf7;border:1px solid #c7d2fe;border-radius:5px;padding:6px 12px;cursor:pointer;text-decoration:none;min-height:36px;}
+
+#input-area{background:#fff;border-top:1px solid #dde;padding:10px 14px;flex-shrink:0;padding-bottom:max(10px, env(safe-area-inset-bottom));}
+#new-msg{width:100%;min-height:56px;max-height:120px;resize:none;border:1px solid #dde;border-radius:10px;padding:10px 14px;font-size:16px;font-family:Arial,sans-serif;direction:rtl;color:#333;background:#fafbff;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+#new-msg:focus{border-color:#4a6cf7;}
+.input-actions{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.file-label{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#666;cursor:pointer;padding:8px 12px;border:1px solid #dde;border-radius:8px;background:#fafbff;white-space:nowrap;min-height:40px;}
+#file-name{font-size:11px;color:#888;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#send-btn{margin-right:auto;padding:10px 22px;background:#4a6cf7;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;min-height:42px;min-width:80px;-webkit-appearance:none;}
+#send-btn.task-send{background:#f97316;}
+#send-btn:disabled{background:#c4c9d8;}
+
+.empty-state{text-align:center;color:#bbb;font-size:13px;padding:40px 0;}
+.empty-small{text-align:center;color:#bbb;font-size:12px;padding:18px 0;}
+.loading{text-align:center;color:#aaa;font-size:13px;padding:30px 0;}
+.error-box{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;margin:8px;}
+
+#spinner{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,.75);z-index:999;align-items:center;justify-content:center;}
+#spinner.active{display:flex;}
+.spinner-box{background:#fff;border-radius:12px;padding:18px 28px;font-size:14px;color:#555;box-shadow:0 4px 20px rgba(0,0,0,.12);}
+
+/* ── Mobile: one pane at a time ── */
+@media (max-width:768px){
+  #list-pane{width:100%;border-left:none;}
+  #main.show-chat #list-pane{display:none;}
+  #main:not(.show-chat) #chat-pane{display:none;}
+  #top-back-btn.visible{display:inline-block;}
+  #call-header{max-height:45vh;}
+}
+
+/* ── Login ── */
+#login-screen{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:#fff;border-radius:14px;box-shadow:0 2px 16px rgba(0,0,0,.08);padding:32px 24px;width:100%;max-width:360px;}
+.login-title{font-size:19px;font-weight:700;color:#1a1a2e;text-align:center;margin-bottom:6px;}
+.login-sub{font-size:13px;color:#888;text-align:center;margin-bottom:24px;}
+.login-box label{display:block;font-size:13px;color:#555;margin-bottom:6px;font-weight:600;}
+.login-box .field{margin-bottom:16px;}
+.login-box input{width:100%;padding:12px 14px;border:1px solid #dde;border-radius:9px;font-size:16px;direction:rtl;background:#fafbff;outline:none;-webkit-appearance:none;}
+.login-box input:focus{border-color:#4a6cf7;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-left:48px;}
+.pw-toggle{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:40px;height:38px;border:none;background:none;font-size:1.2rem;cursor:pointer;opacity:.55;}
+.pw-toggle.on{opacity:1;}
+#login-btn{width:100%;padding:13px;background:#4a6cf7;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;}
+#login-btn:disabled{background:#c4c9d8;}
+#login-error{color:#dc2626;font-size:13px;text-align:center;margin-top:12px;min-height:18px;}
+
+/* ── New call ── */
+#newcall-pane{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 14px;max-width:640px;margin:0 auto;width:100%;}
+.page-title{font-size:17px;font-weight:700;color:#1a1a2e;margin-bottom:16px;}
+#newcall-pane label.lbl{display:block;font-size:13px;color:#555;margin-bottom:6px;font-weight:600;}
+#newcall-pane .field{margin-bottom:18px;}
+.type-options{display:flex;flex-direction:column;gap:8px;}
+.type-option{display:flex;align-items:center;gap:10px;border:1px solid #dde;border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff;}
+.type-option.selected{border-color:#4a6cf7;background:#eef2ff;}
+.type-option input{width:18px;height:18px;accent-color:#4a6cf7;}
+.type-option .type-label{font-size:14px;color:#333;}
+#issue-text{width:100%;min-height:110px;resize:vertical;border:1px solid #dde;border-radius:10px;padding:12px 14px;font-size:15px;font-family:Arial,sans-serif;direction:rtl;color:#333;background:#fafbff;outline:none;}
+#issue-text:focus{border-color:#4a6cf7;}
+.file-label-wide{display:flex;align-items:center;gap:6px;font-size:13px;color:#666;cursor:pointer;padding:10px 14px;border:1px solid #dde;border-radius:8px;background:#fafbff;width:100%;justify-content:center;}
+#nc-file-name{font-size:12px;color:#4a6cf7;margin-top:6px;text-align:center;}
+#nc-submit{width:100%;padding:14px;background:#4a6cf7;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;}
+#nc-submit:disabled{background:#c4c9d8;}
+.success-box{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:8px;padding:14px;font-size:14px;text-align:center;margin-bottom:16px;font-weight:600;}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div id="spinner"><div class="spinner-box" id="spinner-text">שולח...</div></div>
+
+<!-- ── מסך כניסה ── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-title">🔐 כניסה ל-Hub</div>
+    <div class="login-sub">PNG Hub</div>
+    <div class="field">
+      <label for="username">שם משתמש</label>
+      <input type="text" id="username" autocomplete="username" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="password">סיסמה</label>
+      <div class="pw-wrap">
+        <input type="password" id="password" autocomplete="current-password">
+        <button type="button" class="pw-toggle" id="pw-toggle" aria-label="הצג סיסמה">👁</button>
+      </div>
+    </div>
+    <button id="login-btn">כניסה</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<!-- ── Hub ── -->
+<div id="app" class="hidden" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+  <div id="top-bar">
+    <div class="agent-info">👤 <span id="me-name"></span><span id="me-code" style="color:#888;font-weight:400;"></span></div>
+    <div class="top-actions">
+      <button id="top-back-btn" onclick="showListView()">‹ חזרה לרשימה</button>
+      <button id="logout-link" onclick="logout()">יציאה</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="list-pane">
+      <div id="action-bar">
+        <button id="new-call-btn" class="hidden" onclick="openNewCall()">➕ קריאה חדשה</button>
+        <button id="refresh-btn" onclick="refreshAll()"><span class="refresh-icon">🔄</span> רענון</button>
+      </div>
+      <div id="lists-scroll">
+        <div id="calls-section" class="hidden">
+          <div class="list-header">הקריאות שלי <span class="count" id="calls-count"></span></div>
+          <div id="calls-list" class="loading">טוען קריאות...</div>
+        </div>
+        <div class="list-header tasks-header">📋 משימות פקח שטח <span class="count" id="tasks-count"></span></div>
+        <div id="tasks-list" class="loading">טוען משימות...</div>
+      </div>
+    </div>
+
+    <div id="chat-pane">
+      <div id="call-header">
+        <div id="header-content" class="empty-state">בחר קריאה או משימה מהרשימה</div>
+      </div>
+      <div id="chat-area"></div>
+      <div id="input-area" style="display:none;">
+        <textarea id="new-msg" placeholder="כתוב הודעה חדשה..."></textarea>
+        <div class="input-actions">
+          <label class="file-label" for="file-input">📎 צרף</label>
+          <input type="file" id="file-input" style="display:none">
+          <span id="file-name"></span>
+          <button id="send-btn" disabled>שלח ➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── פתיחת קריאה חדשה ── -->
+  <div id="newcall-pane" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div class="page-title" style="margin:0;">📋 פתיחת קריאה חדשה</div><button type="button" id="nc-back" style="font-size:12px;color:#888;border:1px solid #dde;border-radius:7px;padding:6px 12px;background:#fff;cursor:pointer;font-family:Arial,sans-serif;">‹ חזרה</button></div>
+    <div id="nc-msg"></div>
+    <div class="field">
+      <label class="lbl">סוג קריאה</label>
+      <div class="type-options">
+        <label class="type-option selected" data-value="1"><input type="radio" name="call_type" value="1" checked><span class="type-label">🏢 קריאה למשרד</span></label>
+        <label class="type-option" data-value="2"><input type="radio" name="call_type" value="2"><span class="type-label">💰 קריאה לגבייה</span></label>
+        <label class="type-option" data-value="3"><input type="radio" name="call_type" value="3"><span class="type-label">💼 קריאה לתמיכת מכירות</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl" for="issue-text">תוכן הקריאה</label>
+      <textarea id="issue-text" placeholder="תאר את הבקשה או הבעיה..."></textarea>
+    </div>
+    <div class="field">
+      <label class="lbl">מסמך מקושר (אופציונלי)</label>
+      <label class="file-label-wide" for="nc-file">📎 צרף קובץ / תמונה</label>
+      <input type="file" id="nc-file" style="display:none">
+      <div id="nc-file-name"></div>
+    </div>
+    <button id="nc-submit">שלח קריאה</button>
+  </div>
+</div>
+
+<script>
+const API = '/hub/api';
+const TASK_COLORS = { border:'#fb923c', bg:'#fff7ed', text:'#c2410c' };
+const TOKEN_KEY = 'png_hub_token';
+
+let ME           = null;
+let selected     = null;   // { source, id, num }
+let refreshTimer = null;
+let listTimer    = null;
+let detailsOpen  = window.innerWidth > 768;
+
+// ══════════════════════════════════════
+//  Token (localStorage עם הגנה)
+// ══════════════════════════════════════
+function getToken()  { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return window._tok || ''; } }
+function setToken(t) { try { localStorage.setItem(TOKEN_KEY, t); } catch (e) { window._tok = t; } }
+function clearToken(){ try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} window._tok = ''; }
+
+// ══════════════════════════════════════
+//  Helpers
+// ══════════════════════════════════════
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeUrl(u) {
+  u = String(u || '').trim();
+  return /^https?:\/\//i.test(u) ? u : '';
+}
+function formatDate(str) {
+  if (!str) return '';
+  const p = n => String(n).padStart(2,'0');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {            // שדה Date בלי שעה
+    const [y,m,d] = str.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  const d = new Date(str);
+  if (isNaN(d)) return esc(str);
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function typeColors(callType) {
+  const t = String(callType || '').trim();
+  if (t === '2') return { border:'#16a34a', bg:'#eafaf1', text:'#16a34a' };
+  if (t === '3') return { border:'#9333ea', bg:'#f5eefc', text:'#9333ea' };
+  if (t === '4') return { border:'#0891b2', bg:'#ecfeff', text:'#0891b2' };
+  return { border:'#4a6cf7', bg:'#eef2ff', text:'#4a6cf7' }; // 1 or empty
+}
+function typeIcon(callType) {
+  const t = String(callType || '').trim();
+  if (t === '2') return '💰'; // גבייה
+  if (t === '3') return '💼'; // תמיכת מכירות
+  if (t === '4') return '🗂️';
+  return '🏢'; // 1 or empty — משרד
+}
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}), 'Authorization': `Bearer ${getToken()}` };
+  const r = await fetch(API + path, { ...opts, headers });
+  if (r.status === 401) { showLogin('יש להתחבר מחדש'); throw new Error('נדרשת התחברות מחדש'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `שגיאה ${r.status}`);
+  return data;
+}
+function spinner(on, text) {
+  document.getElementById('spinner-text').textContent = text || 'שולח...';
+  document.getElementById('spinner').classList.toggle('active', !!on);
+}
+
+// ══════════════════════════════════════
+//  כניסה / יציאה
+// ══════════════════════════════════════
+function showLogin(msg) {
+  clearToken();
+  stopTimers();
+  ME = null; selected = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-error').textContent = msg || '';
+  document.getElementById('password').value = '';
+}
+
+async function doLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = 'יש להזין שם משתמש וסיסמה'; return; }
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true;
+  try {
+    const r = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { errEl.textContent = data.detail || `שגיאת שרת (${r.status})`; return; }
+    setToken(data.token);
+    document.getElementById('password').value = '';
+    startApp(data.me);
+  } catch (e) {
+    errEl.textContent = 'אין תקשורת עם השרת — בדוק חיבור לאינטרנט ונסה שוב';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function logout() { showLogin(''); }
+
+function startApp(me) {
+  ME = me;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('me-name').textContent = me.name;
+  document.getElementById('me-code').textContent = me.slp_code ? ` (קוד ${me.slp_code})` : '';
+  document.getElementById('calls-section').classList.toggle('hidden', !me.show_calls);
+  document.getElementById('new-call-btn').classList.toggle('hidden', !me.can_create_call);
+  closeNewCall();
+  loadLists();
+  stopTimers();
+  listTimer = setInterval(loadLists, 30000);   // רענון רשימות ברקע
+}
+
+function stopTimers() {
+  if (listTimer) clearInterval(listTimer);
+  if (refreshTimer) clearInterval(refreshTimer);
+  listTimer = refreshTimer = null;
+}
+
+// ══════════════════════════════════════
+//  רשימות: הקריאות שלי + משימות פקח שטח
+// ══════════════════════════════════════
+function renderList(listEl, countEl, items, source, emptyText) {
+  listEl.classList.remove('loading');
+  countEl.textContent = items.length || '';
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-small">${emptyText}</div>`;
+    return;
+  }
+  listEl.innerHTML = '';
+  for (const it of items) {
+    const isTask = source === 'tasks';
+    const colors = isTask ? TASK_COLORS : typeColors(it.type);
+    const icon   = isTask ? '📋' : typeIcon(it.type);
+    const key    = `${source}:${it.id}`;
+    const div = document.createElement('div');
+    div.className = 'call-item' + (isTask ? ' task-item' : '') +
+                    (selected && `${selected.source}:${selected.id}` === key ? ' active' : '');
+    div.style.borderRightColor = colors.border;
+    div.dataset.key = key;
+    const sub = isTask && (it.card_code || it.card_name)
+      ? `<div class="ci-sub">🏪 ${esc(it.card_code)} ${esc(it.card_name)}</div>` : '';
+    div.innerHTML = `
+      <div class="ci-top">
+        <span class="ci-num" style="color:${colors.text}">${icon} ${esc(it.num)}</span>
+        ${it.status ? `<span class="ci-status">${esc(it.status)}</span>` : ''}
+      </div>
+      <div class="ci-title">${esc(it.title)}</div>
+      ${sub}
+      <div class="ci-date">${formatDate(it.date)}</div>`;
+    div.addEventListener('click', () => selectItem(source, it));
+    listEl.appendChild(div);
+  }
+}
+
+async function loadCallsList() {
+  if (!ME || !ME.show_calls) return;
+  const list = document.getElementById('calls-list');
+  try {
+    const res = await api('/calls');
+    renderList(list, document.getElementById('calls-count'), res.items, 'calls', 'אין קריאות פתוחות');
+  } catch (e) {
+    list.classList.remove('loading');
+    list.innerHTML = `<div class="error-box">שגיאה: ${esc(e.message)}</div>`;
+  }
+}
+
+async function loadTasksList() {
+  if (!ME) return;
+  const list = document.getElementById('tasks-list');
+  try {
+    const res = await api('/tasks');
+    renderList(list, document.getElementById('tasks-count'), res.items, 'tasks', 'אין משימות פקח פתוחות');
+  } catch (e) {
+    list.classList.remove('loading');
+    list.innerHTML = `<div class="error-box">שגיאה: ${esc(e.message)}</div>`;
+  }
+}
+
+function loadLists() {
+  return Promise.all([loadCallsList(), loadTasksList()]);
+}
+
+// ══════════════════════════════════════
+//  בחירת פריט → כותרת + צ'אט
+// ══════════════════════════════════════
+function selectItem(source, it) {
+  selected = { source, id: it.id, num: it.num };
+  document.querySelectorAll('.call-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.key === `${source}:${it.id}`);
+  });
+
+  const isTask = source === 'tasks';
+  document.getElementById('call-header').classList.toggle('task-mode', isTask);
+  document.getElementById('chat-area').classList.toggle('task-mode-chat', isTask);
+  document.getElementById('send-btn').classList.toggle('task-send', isTask);
+  document.getElementById('header-content').innerHTML = '<div class="loading">טוען...</div>';
+  document.getElementById('chat-area').innerHTML = '';
+  document.getElementById('input-area').style.display = 'block';
+
+  loadDetail(true);
+  showChatView();
+
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => loadDetail(false), 15000);
+}
+
+async function loadDetail(renderHeaderToo) {
+  if (!selected) return;
+  const sel = selected;
+  try {
+    const res = await api(`/item/${sel.source}/${sel.id}`);
+    if (selected !== sel) return;   // המשתמש עבר לפריט אחר בינתיים
+    if (renderHeaderToo) renderHeader(sel.source, res.item);
+    else {
+      const st = document.getElementById('hdr-status');
+      if (st) st.textContent = res.item.status || '';
+    }
+    renderMessages(res.messages);
+  } catch (e) {
+    document.getElementById('chat-area').innerHTML = `<div class="error-box">שגיאה: ${esc(e.message)}</div>`;
+  }
+}
+
+function renderHeader(source, it) {
+  const el = document.getElementById('header-content');
+  el.classList.remove('empty-state');
+
+  if (source === 'calls') {
+    const colors = typeColors(it.type);
+    const att = safeUrl(it.attachment);
+    el.innerHTML = `
+      <div class="call-badge" style="color:${colors.text}">${typeIcon(it.type)} קריאה מספר ${esc(it.num)}</div>
+      <div class="call-title">${esc(it.title)}</div>
+      <div class="call-meta">
+        <div class="meta-item">📅 <b>${formatDate(it.date)}</b></div>
+        ${it.slp_name && it.slp_name !== ME.name ? `<div class="meta-item">👤 <b>${esc(it.slp_name)}</b></div>` : ''}
+        <div class="meta-item">🙋 <b>${esc(it.supporter)}</b></div>
+        <div class="meta-item">📌 <b id="hdr-status">${esc(it.status)}</b></div>
+      </div>
+      ${att ? `<div class="header-att"><a class="att-btn" href="${esc(att)}" target="_blank" rel="noopener">📎 מסמך הקריאה</a></div>` : ''}`;
+    return;
+  }
+
+  // ── משימת פקח שטח ──
+  const tiles = (it.attachments || []).map(a => {
+    const url = safeUrl(a.url);
+    const media = url
+      ? `<a class="g-img" href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" loading="lazy" alt="תמונה ${a.n}"></a>`
+      : `<div class="g-noimg">אין תמונה</div>`;
+    return `<div class="g-tile">${media}
+              <div class="g-remark"><span class="g-num">#${a.n}</span> ${esc(a.remark)}</div>
+            </div>`;
+  }).join('');
+  const count = (it.attachments || []).length;
+
+  el.innerHTML = `
+    <div class="call-badge" style="color:${TASK_COLORS.text}">📋 משימת פקח שטח מספר ${esc(it.num)}</div>
+    <div class="call-title">${esc(it.type)}</div>
+    <div class="call-meta">
+      <div class="meta-item">🏪 <b>${esc(it.card_code)} ${esc(it.card_name)}</b></div>
+      <div class="meta-item">📅 <b>${formatDate(it.date)}</b></div>
+      ${it.start_date ? `<div class="meta-item">▶️ התחלה <b>${formatDate(it.start_date)}</b></div>` : ''}
+      ${it.close_date ? `<div class="meta-item">⏹️ סגירה <b>${formatDate(it.close_date)}</b></div>` : ''}
+      ${it.last_visit ? `<div class="meta-item">🕓 ביקור אחרון <b>${formatDate(it.last_visit)}</b></div>` : ''}
+      <div class="meta-item">👷 <b>${esc(it.assignee)}</b></div>
+      <div class="meta-item">📌 <b id="hdr-status">${esc(it.status)}</b></div>
+    </div>
+    <button class="task-toggle" id="task-toggle">${detailsOpen ? '▲ הסתר פרטים ותמונות' : `▼ הצג פרטים ותמונות (${count})`}</button>
+    <div class="task-details ${detailsOpen ? '' : 'collapsed'}" id="task-details">
+      ${it.details ? `<div class="task-text">${esc(it.details)}</div>` : ''}
+      ${tiles ? `<div class="gallery">${tiles}</div>` : '<div class="empty-small">אין תמונות במשימה</div>'}
+    </div>`;
+
+  // קובץ שאינו תמונה (PDF וכו') → כפתור פתיחה במקום תמונה שבורה
+  el.querySelectorAll('.g-img img').forEach(img => {
+    img.addEventListener('error', () => {
+      img.parentElement.innerHTML = '<span class="g-file">📎 פתח קובץ</span>';
+    });
+  });
+  document.getElementById('task-toggle').addEventListener('click', () => {
+    detailsOpen = !detailsOpen;
+    document.getElementById('task-details').classList.toggle('collapsed', !detailsOpen);
+    document.getElementById('task-toggle').textContent =
+      detailsOpen ? '▲ הסתר פרטים ותמונות' : `▼ הצג פרטים ותמונות (${count})`;
+  });
+}
+
+function renderMessages(messages) {
+  const listEl = document.getElementById('chat-area');
+  if (!messages.length) {
+    listEl.innerHTML = '<div class="empty-state">אין הודעות עדיין</div>';
+    return;
+  }
+  const atBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 60;
+  const firstRender = !listEl.querySelector('.msg-wrap');
+  listEl.innerHTML = '';
+  for (const m of messages) {
+    const att = safeUrl(m.attachment);
+    const div = document.createElement('div');
+    div.className = 'msg-wrap';
+    div.innerHTML = `
+      <div class="msg-bubble">
+        <div class="msg-head">
+          <span class="msg-name">${esc(m.name)}</span>
+          <span class="msg-date">${formatDate(m.date)}</span>
+        </div>
+        <div class="msg-body">${esc(m.text)}</div>
+        ${att ? `<a class="att-btn" href="${esc(att)}" target="_blank" rel="noopener">📎 פתח מסמך</a>` : ''}
+      </div>`;
+    listEl.appendChild(div);
+  }
+  if (firstRender || atBottom) listEl.scrollTop = listEl.scrollHeight;
+}
+
+// ══════════════════════════════════════
+//  שליחת הודעה
+// ══════════════════════════════════════
+async function sendMessage() {
+  const txt = document.getElementById('new-msg').value.trim();
+  if (!txt || !selected) return;
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  spinner(true, 'שולח הודעה...');
+  try {
+    const fd = new FormData();
+    fd.append('text', txt);
+    const fileEl = document.getElementById('file-input');
+    if (fileEl.files[0]) fd.append('file', fileEl.files[0]);
+
+    const res = await api(`/item/${selected.source}/${selected.id}/messages`, { method:'POST', body:fd });
+    if (res.warnings) alert(res.warnings.join('\n'));
+
+    document.getElementById('new-msg').value = '';
+    document.getElementById('file-name').textContent = '';
+    fileEl.value = '';
+
+    const chat = document.getElementById('chat-area');
+    await loadDetail(false);
+    chat.scrollTop = chat.scrollHeight;
+    await loadLists();
+  } catch (e) {
+    alert('שגיאה בשליחה: ' + e.message);
+    btn.disabled = false;
+  } finally {
+    spinner(false);
+  }
+}
+
+// ══════════════════════════════════════
+//  פתיחת קריאה חדשה
+// ══════════════════════════════════════
+function openNewCall() {
+  document.getElementById('main').classList.add('hidden');
+  document.getElementById('newcall-pane').classList.remove('hidden');
+  document.getElementById('top-back-btn').classList.add('visible');
+  document.getElementById('top-back-btn').onclick = closeNewCall;
+  document.getElementById('nc-msg').innerHTML = '';
+  document.getElementById('nc-submit').disabled = false;
+}
+function closeNewCall() {
+  document.getElementById('newcall-pane').classList.add('hidden');
+  document.getElementById('main').classList.remove('hidden');
+  document.getElementById('top-back-btn').onclick = showListView;
+  if (!document.getElementById('main').classList.contains('show-chat'))
+    document.getElementById('top-back-btn').classList.remove('visible');
+}
+
+async function submitNewCall() {
+  const issue = document.getElementById('issue-text').value.trim();
+  const callType = document.querySelector('input[name="call_type"]:checked').value;
+  const msg = document.getElementById('nc-msg');
+  msg.innerHTML = '';
+  if (!issue) { msg.innerHTML = '<div class="error-box">יש למלא תוכן קריאה</div>'; return; }
+
+  const btn = document.getElementById('nc-submit');
+  btn.disabled = true;
+  spinner(true, 'שולח קריאה...');
+  try {
+    const fd = new FormData();
+    fd.append('call_type', callType);
+    fd.append('issue', issue);
+    const fileEl = document.getElementById('nc-file');
+    if (fileEl.files[0]) fd.append('file', fileEl.files[0]);
+
+    const data = await api('/calls/new', { method:'POST', body:fd });
+    let html = `✅ הקריאה מספר ${esc(data.call_num)} נפתחה בהצלחה`;
+    if (data.warnings && data.warnings.length) html += '<br><br>⚠️ ' + data.warnings.map(esc).join('<br>⚠️ ');
+    msg.innerHTML = `<div class="success-box">${html}</div>`;
+    document.getElementById('issue-text').value = '';
+    fileEl.value = '';
+    document.getElementById('nc-file-name').textContent = '';
+    setTimeout(() => { closeNewCall(); loadLists(); }, data.warnings ? 4000 : 1200);
+  } catch (e) {
+    msg.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    btn.disabled = false;
+  } finally {
+    spinner(false);
+  }
+}
+
+// ══════════════════════════════════════
+//  ניווט / אירועים
+// ══════════════════════════════════════
+function refreshAll(){
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  Promise.all([loadLists(), selected ? loadDetail(false) : Promise.resolve()])
+    .finally(() => btn.classList.remove('spinning'));
+}
+function showChatView(){
+  document.getElementById('main').classList.add('show-chat');
+  document.getElementById('top-back-btn').classList.add('visible');
+}
+function showListView(){
+  document.getElementById('main').classList.remove('show-chat');
+  document.getElementById('top-back-btn').classList.remove('visible');
+}
+
+document.getElementById('login-btn').addEventListener('click', doLogin);
+document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('password').focus(); });
+document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('pw-toggle').addEventListener('click', e => {
+  const pw = document.getElementById('password');
+  const show = pw.type === 'password';
+  pw.type = show ? 'text' : 'password';
+  e.currentTarget.classList.toggle('on', show);
+  pw.focus();
+});
+
+document.getElementById('new-msg').addEventListener('input', function(){
+  document.getElementById('send-btn').disabled = !this.value.trim();
+});
+document.getElementById('file-input').addEventListener('change', function(){
+  document.getElementById('file-name').textContent = this.files[0]?.name || '';
+});
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+
+document.querySelectorAll('.type-option').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.type-option').forEach(o => o.classList.remove('selected'));
+    opt.classList.add('selected');
+    opt.querySelector('input').checked = true;
+  });
+});
+document.getElementById('nc-file').addEventListener('change', function(){
+  document.getElementById('nc-file-name').textContent = this.files[0]?.name || '';
+});
+document.getElementById('nc-submit').addEventListener('click', submitNewCall);
+document.getElementById('nc-back').addEventListener('click', closeNewCall);
+
+// כניסה אוטומטית אם יש token שמור
+(async () => {
+  if (!getToken()) return;
+  try { startApp(await api('/me')); } catch (e) { /* showLogin כבר טופל ב-api() */ }
+})();
+</script>
+</body>
+</html>
