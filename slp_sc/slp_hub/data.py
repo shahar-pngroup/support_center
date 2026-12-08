@@ -279,8 +279,9 @@ def msg_to_item(rec):
 SOURCES = {
     "calls": {"table": CALLS_TBL, "msgs": CALL_MSGS_TBL, "link": "call_num",
               "visible": call_visible, "to_item": call_to_item},
-    # massages.task_num ↔ TASKS.massages | massages.TASKS ↔ TASKS.LINK_TO_massages_DO_NOT_DELETE — ממלאים את שניהם
-    "tasks": {"table": TASKS_TBL, "msgs": TASK_MSGS_TBL, "link": "task_num", "extra_links": ["TASKS"],
+    # הודעות משימה מקושרות רק דרך massages.TASKS ↔ TASKS.LINK_TO_massages_DO_NOT_DELETE
+    # (massages.task_num ↔ TASKS.massages לא בשימוש)
+    "tasks": {"table": TASKS_TBL, "msgs": TASK_MSGS_TBL, "link": "TASKS",
               "visible": task_visible, "to_item": task_to_item},
 }
 
