@@ -180,7 +180,19 @@ def handler_groups(u):
     return direct, via_agent
 
 
+def _tasks_closed_clause():
+    # פתוחה — תמיד | "משימה סגורה" — רק אם close_date מלא ועברו פחות מ-48 שעות
+    return (
+        f"OR(NOT({{Status}}={f_str(TASK_CLOSED)}),"
+        f"AND({{Status}}={f_str(TASK_CLOSED)},{{close_date}},"
+        f"DATETIME_DIFF(NOW(),{{close_date}},'hours')<{CLOSED_VISIBLE_DAYS * 24}))"
+    )
+
+
 def tasks_formula(u):
+    # field_inspections = 1 → כל המשימות (בלי סינון לפי handlers)
+    if u.get("inspector"):
+        return _tasks_closed_clause()
     direct, via_agent = handler_groups(u)
     parts = []
     if direct:
@@ -192,10 +204,12 @@ def tasks_formula(u):
         )
     if not parts:
         return None
-    return f"AND(OR({','.join(parts)}),{_closed_clause('Status', TASK_CLOSED)})"
+    return f"AND(OR({','.join(parts)}),{_tasks_closed_clause()})"
 
 
 def task_visible(u, fields):
+    if u.get("inspector"):
+        return True
     direct, via_agent = handler_groups(u)
     assignee = str(fields.get("Assignee", "")).strip()
     if assignee in direct:
