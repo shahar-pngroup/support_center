@@ -279,7 +279,8 @@ def msg_to_item(rec):
 SOURCES = {
     "calls": {"table": CALLS_TBL, "msgs": CALL_MSGS_TBL, "link": "call_num",
               "visible": call_visible, "to_item": call_to_item},
-    "tasks": {"table": TASKS_TBL, "msgs": TASK_MSGS_TBL, "link": "task_num",
+    # massages.task_num ↔ TASKS.massages | massages.TASKS ↔ TASKS.LINK_TO_massages_DO_NOT_DELETE — ממלאים את שניהם
+    "tasks": {"table": TASKS_TBL, "msgs": TASK_MSGS_TBL, "link": "task_num", "extra_links": ["TASKS"],
               "visible": task_visible, "to_item": task_to_item},
 }
 
@@ -307,8 +308,11 @@ def list_items(src, u):
 
 def list_messages(src, item):
     cfg = SOURCES[src]
+    num = norm_num(item["num"])
+    links = [cfg["link"]] + cfg.get("extra_links", [])
+    formula = "OR(" + ",".join(f"{{{f}}}={num}" for f in links) + ")"
     recs = at_list(src, cfg["msgs"], {
-        "filterByFormula"   : f"{{{cfg['link']}}}={norm_num(item['num'])}",
+        "filterByFormula"   : formula,
         "sort[0][field]"    : "date",
         "sort[0][direction]": "asc",
     })
