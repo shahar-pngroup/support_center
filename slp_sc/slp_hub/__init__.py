@@ -192,6 +192,8 @@ def api_send_message(src: str, rec_id: str,
         "name"     : u["name"],
         "massage"  : text,
     }
+    for extra in cfg.get("extra_links", []):
+        fields[extra] = [rec_id]
     if attachment_url:
         fields["attachment"] = attachment_url
 
